@@ -170,22 +170,11 @@
   </div>
 
   <div class="section">
-    <div class="sec-title">Rekap entry</div>
-    <div class="desc" style="margin-bottom:8px"><b>Sederhana</b>: jumlah entri per petugas (produksi/konsumsi/total). <b>Lengkap</b>: per operator per hari + ringkasan + detail sampel.</div>
-
-    <div class="field"><span>Kabupaten</span><input type="text" id="rkKabs" placeholder="9702, 9705, 9706" /></div>
-    <div class="field"><span>Kuesioner</span><input type="text" id="rkKd" value="08" /></div>
-    <div class="field"><span>Subsektor</span><input type="text" id="rkSub" placeholder="kosong = semua" /></div>
-    <div class="desc" style="margin:-2px 0 8px">Kode kabupaten dipisah koma. Kuesioner &amp; subsektor hanya untuk rekap lengkap (subsektor kosong = semua, 1=TP). Tersimpan otomatis.</div>
-
-    <div class="btn-row">
-      <button id="rkSimple" class="btn">Rekap sederhana</button>
-      <button id="rkDownload" class="btn btn-sec">Rekap lengkap</button>
-    </div>
-    <div class="rk-status" id="rkStatus"></div>
+    <div class="sec-title">Monitoring entry</div>
+    <div class="desc" style="margin-bottom:8px">Progres entry per kabupaten terhadap target, perkiraan selesai, entry per hari &amp; per operator, dan rekap desa ↔ operator. Unduhan rekap (.xls) ada di halaman ini.</div>
+    <div class="btn-row"><button id="monOpen" class="btn">Buka monitoring</button></div>
   </div>
 
-  <script src="rekap.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

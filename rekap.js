@@ -14,14 +14,22 @@ window.SPDTRekap = (function () {
 
   // --- jembatan ke content script ------------------------------------------
   async function bridge(cmd, extra) {
-    var tabs = await chrome.tabs.query({ url: "https://spdtntp.web.bps.go.id/*" });
-    if (!tabs.length) throw new Error("Buka tab SPDT (spdtntp.web.bps.go.id) dulu.");
+    var tabs = await chrome.tabs.query({ url: "https://spdt-ntp.apps.bps.go.id/*" });
+    if (!tabs.length) throw new Error("Buka tab SPDT (spdt-ntp.apps.bps.go.id) dulu.");
     var tab = tabs.find(function (t) { return t.active; }) || tabs[0];
+    var msg = Object.assign({ type: "SPDT_REKAP", cmd: cmd }, extra || {});
     var resp;
     try {
-      resp = await chrome.tabs.sendMessage(tab.id, Object.assign({ type: "SPDT_REKAP", cmd: cmd }, extra || {}));
+      resp = await chrome.tabs.sendMessage(tab.id, msg);
     } catch (e) {
-      throw new Error("Tidak terhubung ke tab SPDT. Refresh tab SPDT lalu coba lagi.");
+      // Tab dibuka sebelum ekstensi dipasang/di-reload → belum ada content script.
+      // Suntikkan bridge lalu coba sekali lagi (tanpa perlu refresh tab).
+      try {
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["rekap-bridge.js"] });
+        resp = await chrome.tabs.sendMessage(tab.id, msg);
+      } catch (e2) {
+        throw new Error("Tidak terhubung ke tab SPDT. Refresh tab SPDT lalu coba lagi.");
+      }
     }
     if (!resp) throw new Error("Tidak ada respons dari tab SPDT. Refresh tab SPDT.");
     if (!resp.ok) throw new Error(resp.error || "Gagal mengambil data.");
@@ -162,5 +170,11 @@ window.SPDTRekap = (function () {
     return { petugas: no, total: gt };
   }
 
-  return { defaultKabs: defaultKabs, parseCodes: parseCodes, generate: generate, generateSimple: generateSimple };
+  function reset() { _cache = null; }
+
+  return {
+    defaultKabs: defaultKabs, parseCodes: parseCodes, generate: generate, generateSimple: generateSimple,
+    // dipakai halaman monitoring
+    load: load, reset: reset, kabOf: kabOf, workbook: workbook, sheetXml: sheetXml, download: download,
+  };
 })();

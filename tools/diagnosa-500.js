@@ -15,7 +15,7 @@
  */
 (async function () {
   "use strict";
-  var B = "https://spdtntp.web.bps.go.id";
+  var B = location.origin; // jalankan di tab SPDT (https://spdt-ntp.apps.bps.go.id)
   var FULL_CODE = "9706";          // Yalimo
   var SEARCH_RT = "yeliso";        // nama KRT yang diduga bermasalah
   var H = { accept: "application/json", "x-requested-with": "XMLHttpRequest" };

@@ -25,7 +25,7 @@
   var H = { accept: "application/json", "x-requested-with": "XMLHttpRequest" };
   // penanda "muat ulang" tak terlihat dari sample-filter.js (U+200B/C/D, U+2060), mentah atau ter-encode
   var ZW = /%E2%80%8[BCD]|%E2%81%A0|[\u200B-\u200D\u2060]/gi;
-  var TABLE_URL = /^(https:\/\/spdtntp\.web\.bps\.go\.id)?\/api\/sample\?/;
+  var TABLE_URL = /^(https:\/\/spdt-ntp\.apps\.bps\.go\.id)?\/api\/sample\?/;
 
   function filters() {
     var st = "", op = "";

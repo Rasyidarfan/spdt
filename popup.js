@@ -61,14 +61,21 @@ function setBk(msg, cls) {
 }
 
 async function bkBridge(cmd, extra) {
-  const tabs = await chrome.tabs.query({ url: "https://spdtntp.web.bps.go.id/*" });
+  const tabs = await chrome.tabs.query({ url: "https://spdt-ntp.apps.bps.go.id/*" });
   if (!tabs.length) throw new Error("Buka tab SPDT dulu.");
   const tab = tabs.find((t) => t.active) || tabs[0];
+  const msg = Object.assign({ type: "SPDT_BK", cmd }, extra || {});
   let resp;
   try {
-    resp = await chrome.tabs.sendMessage(tab.id, Object.assign({ type: "SPDT_BK", cmd }, extra || {}));
+    resp = await chrome.tabs.sendMessage(tab.id, msg);
   } catch (e) {
-    throw new Error("Tidak terhubung ke tab SPDT. Refresh tab SPDT lalu coba lagi.");
+    // tab dibuka sebelum ekstensi dipasang/di-reload: suntikkan backup.js lalu coba lagi
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["backup.js"] });
+      resp = await chrome.tabs.sendMessage(tab.id, msg);
+    } catch (e2) {
+      throw new Error("Tidak terhubung ke tab SPDT. Refresh tab SPDT lalu coba lagi.");
+    }
   }
   if (!resp || !resp.ok) throw new Error((resp && resp.error) || "Gagal.");
   return resp;
@@ -147,63 +154,8 @@ bkDownloadAll.addEventListener("click", async () => {
 
 refreshBackups();
 
-// ---- Rekap sederhana & lengkap (data diambil hanya saat tombol diklik) ----
-const rkKabs = document.getElementById("rkKabs");
-const rkKd = document.getElementById("rkKd");
-const rkSub = document.getElementById("rkSub");
-const rkBtn = document.getElementById("rkDownload");
-const rkSimple = document.getElementById("rkSimple");
-const rkStatus = document.getElementById("rkStatus");
+// ---- Monitoring entry (halaman penuh, pengganti "Rekap entry") ----
+document.getElementById("monOpen").addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("monitoring.html") });
+});
 
-function setRk(msg, cls) {
-  rkStatus.textContent = msg || "";
-  rkStatus.className = "rk-status" + (cls ? " " + cls : "");
-}
-
-function currentCodes() { return window.SPDTRekap.parseCodes(rkKabs.value); }
-
-async function runRekap(job) {
-  const codes = currentCodes();
-  if (!codes.length) { setRk("Isi kode kabupaten dulu.", "err"); return; }
-  rkBtn.disabled = true; rkSimple.disabled = true;
-  setRk("Menyiapkan unduhan…");
-  try {
-    setRk(await job(codes), "ok");
-  } catch (e) {
-    setRk("Gagal: " + (e && e.message ? e.message : e), "err");
-  } finally {
-    rkBtn.disabled = false; rkSimple.disabled = false;
-  }
-}
-
-rkSimple.addEventListener("click", () => runRekap(async (codes) => {
-  const res = await window.SPDTRekap.generateSimple(codes);
-  return `Terunduh · ${res.petugas} petugas · ${res.total} entri`;
-}));
-
-rkBtn.addEventListener("click", () => runRekap(async (codes) => {
-  const kd = (rkKd.value || "08").trim();
-  const sub = (rkSub.value || "").trim();
-  const res = await window.SPDTRekap.generate(codes, kd, sub);
-  return `Terunduh · ${res.selesai} selesai / ${res.total} sampel`;
-}));
-
-// simpan kabupaten & kuesioner di memori browser
-rkKabs.addEventListener("change", () => chrome.storage.local.set({ rekapKabs: rkKabs.value }));
-rkKd.addEventListener("change", () => chrome.storage.local.set({ rekapKd: rkKd.value }));
-rkSub.addEventListener("change", () => chrome.storage.local.set({ rekapSub: rkSub.value }));
-
-// muat nilai tersimpan; jika kabupaten belum ada, ambil default dari /petugas
-(async () => {
-  const v = await chrome.storage.local.get({ rekapKabs: "", rekapKd: "08", rekapSub: "" });
-  rkKd.value = v.rekapKd || "08";
-  rkSub.value = v.rekapSub || "";
-  if (v.rekapKabs && v.rekapKabs.trim()) {
-    rkKabs.value = v.rekapKabs;
-  } else {
-    setRk("Mengambil kabupaten default…");
-    rkKabs.value = await window.SPDTRekap.defaultKabs();
-    chrome.storage.local.set({ rekapKabs: rkKabs.value });
-    setRk("");
-  }
-})();

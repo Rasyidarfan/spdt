@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var BASE = "https://spdtntp.web.bps.go.id";
+  var BASE = location.origin; // https://spdt-ntp.apps.bps.go.id (ikut domain tab SPDT)
   var H = { accept: "application/json", "x-requested-with": "XMLHttpRequest" };
 
   function tgl(iso) {
@@ -54,7 +54,11 @@
         var docs = s.dokumens || [];
         var doc = docs.find(function (d) { return d.kd_kuesioner === kd; }) || null;
         var status = doc ? (doc.flag_error === "C" ? "C" : (doc.flag_error === "E" ? "E" : "B")) : "B";
+        var src = (s.kd_desa != null) ? s : (doc || {});
+        var desaObj = s.desa || (doc && doc.desa) || {};
         recs.push({
+          kd_kec: ("" + (src.kd_kec || "")).trim(), kd_desa: ("" + (src.kd_desa || "")).trim(),
+          nama_desa: (desaObj.nama_desa || ("" + (s.alamat || "")).replace(/^\s*(DESA|KAMPUNG|KEL(URAHAN)?\.?)\s+/i, "")).trim(),
           code: code, id_sample: s.id_sample, kd_subsektor: ("" + (s.kd_subsektor || "")).trim(),
           status: status, uid: doc ? doc.user_modified : null,
           tanggal: doc ? tgl(doc.date_modified) : "", kues: kd,

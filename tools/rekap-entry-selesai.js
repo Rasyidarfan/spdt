@@ -1,7 +1,7 @@
 /*
  * Rekap "entry selesai per operator per hari" -> unduh CSV
  * -----------------------------------------------------------
- * Cara pakai: buka https://spdtntp.web.bps.go.id (sudah login),
+ * Cara pakai: buka https://spdt-ntp.apps.bps.go.id (sudah login),
  * buka DevTools Console, tempel seluruh isi file ini, Enter.
  * File rekap_entry_selesai_YYYYMMDD.csv akan terunduh.
  *
@@ -36,9 +36,9 @@
 
   const userMap = {}, rows = [];
   for (const code of Object.keys(KABS)) {
-    (await pages((p) => `https://spdtntp.web.bps.go.id/api/user?page=${p}&full_code=${code}&search=&per_page=100`))
+    (await pages((p) => `${location.origin}/api/user?page=${p}&full_code=${code}&search=&per_page=100`))
       .forEach((u) => { userMap[u.id] = { username: u.username, nama: u.nama }; });
-    (await pages((p) => `https://spdtntp.web.bps.go.id/api/sample?page=${p}&full_code=${code}&kd_kuesioner=${KD}&search=&per_page=100`))
+    (await pages((p) => `${location.origin}/api/sample?page=${p}&full_code=${code}&kd_kuesioner=${KD}&search=&per_page=100`))
       .forEach((s) => (s.dokumens || []).forEach((d) => {
         if (d.flag_error === FLAG_SELESAI) rows.push({ kab: KABS[code], uid: d.user_modified, tanggal: tgl(d.date_modified) });
       }));

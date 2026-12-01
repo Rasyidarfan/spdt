@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "SPDT - Bantu Entri (Auto Save + Backup + Rekap)",
-  "version": "1.16.0",
-  "description": "Penanda baris aktif, auto-save berkala, titik jadi koma desimal, backup draf dokumen ke file, dan unduh rekap entry selesai per operator per hari.",
-  "permissions": ["storage", "unlimitedStorage"],
-  "host_permissions": ["https://spdtntp.web.bps.go.id/*"],
+  "version": "1.17.0",
+  "description": "Penanda baris aktif, auto-save berkala, titik jadi koma desimal, backup draf dokumen ke file, dan monitoring entry (progres, perkiraan selesai, rekap desa ↔ operator, unduh rekap .xls).",
+  "permissions": ["storage", "unlimitedStorage", "scripting"],
+  "host_permissions": ["https://spdt-ntp.apps.bps.go.id/*"],
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -23,20 +23,20 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://spdtntp.web.bps.go.id/*"],
+      "matches": ["https://spdt-ntp.apps.bps.go.id/*"],
       "js": ["backup-hook.js", "sample-filter-hook.js"],
       "run_at": "document_start",
       "world": "MAIN",
       "all_frames": false
     },
     {
-      "matches": ["https://spdtntp.web.bps.go.id/*"],
+      "matches": ["https://spdt-ntp.apps.bps.go.id/*"],
       "js": ["content.js", "entry-helpers.js", "autosave.js", "rekap-bridge.js", "backup.js", "sample-filter.js", "fit-blok.js", "placeholder-kolom.js", "fuzzy-komoditas.js"],
       "run_at": "document_idle",
       "all_frames": false
     },
     {
-      "matches": ["https://spdtntp.web.bps.go.id/*"],
+      "matches": ["https://spdt-ntp.apps.bps.go.id/*"],
       "js": ["fuzzy-komoditas-hook.js"],
       "run_at": "document_idle",
       "world": "MAIN",

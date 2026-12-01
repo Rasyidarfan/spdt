@@ -1,15 +1,15 @@
 # SPDT – Bantu Entri (Auto Save + Rekap)
 
-Ekstensi Chrome/Edge pembantu entri SPDT NTP: penanda baris aktif, auto-save berkala, titik jadi koma desimal, dan unduh rekap entry selesai per operator per hari.
+Ekstensi Chrome/Edge pembantu entri SPDT NTP: penanda baris aktif, auto-save berkala, titik jadi koma desimal, dan halaman monitoring entry (progres vs target, perkiraan selesai, per hari & per operator, rekap desa ↔ operator) plus unduh rekap .xls.
 
-- Hanya aktif di `https://spdtntp.web.bps.go.id/*`
+- Hanya aktif di `https://spdt-ntp.apps.bps.go.id/*` (domain lama `spdtntp.web.bps.go.id` sudah tidak aktif)
 - **Penanda kuning** pada baris yang sedang aktif/diisi (klik atau fokus di baris mana pun)
 - **Auto-save berkala** di halaman edit dokumen (durasi bisa diatur; menekan tombol Simpan aplikasi)
 - **Titik jadi koma** — ketik `.` untuk menghasilkan desimal `,` di field angka
 - **Kunci navigasi blok** — tab Blok, judul blok & judul kolom tetap terlihat; hanya tabel yang di-scroll
 - **Placeholder judul kolom** — isian kosong menampilkan judul kolomnya (mis. `H-1 Jumlah`)
 - **Fuzzy search komoditas** — cari Jenis Barang di Blok V/VI tahan salah ketik & singkatan (mis. `bwg ptih`)
-- **Backup draf dokumen** ke file, **filter status & operator** di Entri Data, dan **rekap entry** (.xls)
+- **Backup draf dokumen** ke file, **filter status & operator** di Entri Data, dan **monitoring entry** (+ unduh rekap .xls)
 - Ikon ekstensi berwarna kuning
 - **Halaman pengaturan** (klik ikon ekstensi) untuk menyalakan/mematikan tiap fitur & mengatur durasi auto-save
 
@@ -61,9 +61,22 @@ Di halaman `/sample`, kartu **Pencarian** mendapat panel **Filter Tambahan**. Se
 
 Cara kerja: server tidak punya filter status/operator, jadi `sample-filter-hook.js` (MAIN world) mencegat permintaan tabel `GET /api/sample`. Saat filter aktif, hook mengambil semua sampel (500/permintaan, cache 2 menit), menyaringnya, lalu mengembalikan halaman yang diminta dengan `meta.total` yang disesuaikan. Untuk memaksa tabel memuat ulang (aplikasi meng-cache hasil per kata Cari), `sample-filter.js` menambahkan penanda tak terlihat (karakter zero-width) di kotak Cari. Hook membuangnya dari URL, jadi pencarian ke server tidak berubah.
 
-## Rekap entry
+## Monitoring entry
 
-Di popup ada bagian **Rekap entry** dengan dua tombol. Data **hanya diambil saat tombol diklik** (tidak dimuat otomatis saat popup dibuka).
+Bagian **Rekap entry** di popup diganti tombol **Buka monitoring**, yang membuka halaman penuh `monitoring.html`:
+
+- **KPI**: target dokumen, sampel di sistem, selesai (clean), error, sisa entry, operator aktif.
+- **Progres per kabupaten terhadap target**: bar Selesai / Error / Belum entry / Buffer (target dikurangi sampel di sistem).
+- **Perkiraan selesai**: rata-rata entry 5 hari penuh terakhir (hari pengambilan data tidak dihitung karena masih berjalan), total dan per kabupaten.
+- **Entry per hari**: grafik batang selesai + error dengan garis kumulatif, bisa difilter per kabupaten.
+- **Entry per operator** dan **heatmap operator × hari**.
+- **Rekap desa ↔ operator**: satu baris per desa (sampel, clean, error, belum, % entry, dan operator yang mengentry beserta jumlah dokumennya). Pilihan **Urutkan: Operator** memecah desa yang dientry beberapa operator menjadi satu baris per operator; dokumen operator lain di desa itu digabung di kolom **Operator lain** (nama-namanya muncul saat kursor diarahkan). Bisa difilter kabupaten, dicari (desa / kode / operator), dan disaring: masih ada yang belum entry, belum ada entry sama sekali, atau ada error. Unduh sebagai .xls (sheet Per Desa dan Operator per Desa).
+
+Data diambil lewat tab SPDT (tombol **Ambil data SPDT**). Snapshot terakhir disimpan, jadi halaman langsung tampil saat dibuka ulang. **Target dokumen per kabupaten** (default 918 / 704 / 447) dan **nama operator per akun** bisa diubah dan tersimpan. Akun dengan nama operator sama dihitung sebagai satu operator, misalnya beberapa akun yang dipakai orang yang sama.
+
+**Cetak PDF (Folio)**: tombol di kartu pengaturan membuka dialog cetak Chrome (pilih *Simpan sebagai PDF*). Kertas Folio 215 × 330 mm; kartu pengaturan dan semua kontrol (dropdown, kotak cari) disembunyikan, filter yang aktif ditulis sebagai keterangan. Susunan halaman: (1) ringkasan, progres per kabupaten, perkiraan selesai; (2) entry per hari + entry per operator; (3) heatmap operator × hari dalam posisi **landscape**; (4 dst.) rekap desa ↔ operator, judul kolom diulang di tiap halaman. Nama file PDF bawaan: `Monitoring Entry SPDT <tanggal data>`.
+
+Unduhan rekap .xls yang dulu ada di popup kini ada di halaman ini:
 
 ### Rekap sederhana
 Klik **Rekap sederhana** → `rekap_sederhana_YYYYMMDD.xls`, 1 sheet **Petugas Entri**: jumlah entri per petugas (Produksi / Konsumsi / Total) per kabupaten, plus subtotal per kabupaten dan TOTAL. Sumber: `/api/tabulasi-progres?table=petugas_entri` (sama dengan menu Tabulasi → Progres). Hanya memakai isian Kabupaten.
@@ -79,7 +92,7 @@ Klik **Rekap sederhana** → `rekap_sederhana_YYYYMMDD.xls`, 1 sheet **Petugas E
   3. **Detail** — satu baris per **sampel** (status, subsektor, operator, tanggal, NURT, Nama KRT, alamat)
 - **Berbasis sampel**: universe = seluruh sampel (bukan hanya yang sudah dientry), jadi "Belum" mencakup sampel yang belum dikerjakan. Status per sampel untuk kuesioner terpilih: **Clean = `flag_error "C"`**, Error = `"E"`, Belum = belum ada dokumen/`flag` lain. Operator = `user_modified`, hari = `date_modified` (WIT).
 - Data diambil langsung dari sesi login Anda (perlu login di tab SPDT); tidak ada data yang dikirim ke luar.
-- Pengambilan data dijalankan di **tab SPDT** (lewat content script), bukan dari popup, agar lolos Cloudflare. Karena itu **harus ada tab SPDT yang terbuka & sudah login**. Jika muncul error "Tidak terhubung ke tab SPDT", refresh tab SPDT lalu coba lagi.
+- Pengambilan data dijalankan di **tab SPDT** (lewat content script), bukan dari popup, agar lolos Cloudflare. Karena itu **harus ada tab SPDT yang terbuka & sudah login**. Bila tab SPDT dibuka sebelum ekstensi dipasang/di-reload, bridge disuntikkan otomatis; jika tetap muncul "Tidak terhubung ke tab SPDT", refresh tab SPDT lalu coba lagi.
 
 ## Pengaturan
 
@@ -132,13 +145,21 @@ Format ekstensi (Manifest V3) sama persis untuk Chrome dan Edge — satu folder 
 - `fuzzy-komoditas-hook.js` – fuzzy search dropdown komoditas (MAIN world)
 - `fuzzy-komoditas.js` – teruskan toggle fuzzy search ke MAIN world
 - `sample-filter-hook.js` / `sample-filter.js` – filter status & operator di Entri Data
-- `rekap.js` – hitung & bangun/unduh rekap .xls (popup)
-- `rekap-bridge.js` – ambil data di tab SPDT atas permintaan popup (content script)
-- `popup.html` / `popup.js` – halaman pengaturan + tombol rekap
+- `monitoring.html` / `monitoring.js` – halaman monitoring entry + unduh rekap .xls
+- `rekap.js` – ambil data lewat bridge & bangun rekap .xls (halaman monitoring)
+- `rekap-bridge.js` – ambil data di tab SPDT atas permintaan halaman ekstensi (content script)
+- `popup.html` / `popup.js` – halaman pengaturan + tombol monitoring
 - `tools/rekap-entry-selesai.js` – versi console mandiri (tempel di DevTools)
 - `icons/` – ikon kuning (16/32/48/128)
 
 ## Changelog
+
+### v1.17.0 — 2026-12-02
+- Data sampel dari bridge rekap kini membawa `kd_kec`, `kd_desa`, dan nama desa.
+- **Baru: halaman Monitoring entry** menggantikan bagian Rekap entry di popup: KPI, progres per kabupaten terhadap target (dengan buffer), perkiraan selesai, entry per hari + kumulatif, entry per operator, heatmap operator × hari, dan **rekap desa ↔ operator** (urut desa atau operator, unduh .xls). Bisa dicetak ke PDF ukuran Folio. Target dan nama operator per akun bisa diatur. Unduhan rekap lengkap & sederhana (.xls) pindah ke halaman ini.
+- **Pindah domain** ke `https://spdt-ntp.apps.bps.go.id` (domain lama sudah tidak aktif).
+- Snapshot data SPDT disimpan, jadi halaman monitoring tidak kosong saat dibuka ulang.
+- Bila tab SPDT dibuka sebelum ekstensi dipasang/di-reload, bridge kini disuntikkan otomatis (izin `scripting`), tanpa perlu refresh tab.
 
 ### v1.16.0 — 2026-11-24
 - **Baru: fuzzy search dropdown komoditas (Blok V & VI).** Pencarian Jenis Barang kini tahan salah ketik dan singkatan, tanpa komponen baru. Dropdown, kotak cari, navigasi keyboard, dan pemilihan tetap milik aplikasi.
